@@ -85,7 +85,8 @@ set(IMPLOT_SRC
 )
 
 add_library(ImLib STATIC ${IMGUI_SRC} ${IMPLOT_SRC})
-target_include_directories(ImLib PUBLIC ${VELYRA_CORE_IMGUI_INCLUDE_DIR})
+# SYSTEM: consumers get these as system includes, so warnings inside the ImGui/ImPlot headers are not reported
+target_include_directories(ImLib SYSTEM PUBLIC ${VELYRA_CORE_IMGUI_INCLUDE_DIR})
 
 # we have to link glfw in ImLib
 if (UNIX)

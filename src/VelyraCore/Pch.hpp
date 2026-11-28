@@ -16,8 +16,8 @@
 
 #include <VelyraImage/VelyraImage.hpp>
 
-#include <VelyraCore/ImGui/imgui.h>
-#include <VelyraCore/ImGui/implot.h>
+#include <imgui.h>
+#include <implot.h>
 #include "ImGui/imgui_impl_opengl3.h"
 
 #include <glad/glad.h>

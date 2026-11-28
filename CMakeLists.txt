@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.25)
 project(VelyraCore DESCRIPTION "Velyra Core components (like window manager and context manager)")
 
 set(VL_CORE_LOG_LEVEL "INFO" CACHE STRING "")
