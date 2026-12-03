@@ -5,18 +5,6 @@ namespace Velyra::SandBox {
     void SamplerProcedure::onAttach(const UP<Core::Context> &context, const UP<Core::Window> &window) {
         Core::SamplerDesc splrDesc;
         m_Sampler = context->createSampler(splrDesc);
-
-        // Ensure that the string representations of the texture filter and wrap modes are generated before we use them
-        // in ImGui
-        if (!VL_TEXTURE_FILTER_detail::VL_TEXTURE_FILTER_StructuresGenerated) {
-            VL_TEXTURE_FILTER_detail::generateStructures();
-        }
-        if (!VL_TEXTURE_WRAP_detail::VL_TEXTURE_WRAP_StructuresGenerated) {
-            VL_TEXTURE_WRAP_detail::generateStructures();
-        }
-        if (!VL_COMPARISON_FUNC_detail::VL_COMPARISON_FUNC_StructuresGenerated) {
-            VL_COMPARISON_FUNC_detail::generateStructures();
-        }
     }
 
     void SamplerProcedure::onUpdate(Duration deltaTime, const UP<Core::Context> &context, const UP<Core::Window> &window) {

@@ -9,13 +9,6 @@ namespace Velyra::SandBox {
     void MeshBindingProcedure::onAttach(const UP<Core::Context> &context, const UP<Core::Window> &window) {
         createTransformBuffer(context);
         createMeshBindings(context);
-
-        if (!VL_DRAW_MODE_detail::VL_DRAW_MODE_StructuresGenerated) {
-            VL_DRAW_MODE_detail::generateStructures();
-        }
-        if (!MeshType_detail::MeshType_StructuresGenerated) {
-            MeshType_detail::generateStructures();
-        }
     }
 
     void MeshBindingProcedure::onUpdate(Duration deltaTime, const UP<Core::Context> &context, const UP<Core::Window> &window) {
@@ -55,9 +48,9 @@ namespace Velyra::SandBox {
 
     void MeshBindingProcedure::imGuiDrawModeSelector() {
         if (ImGui::BeginCombo("Draw Mode", Utils::toString(m_SelectedDrawMode).c_str())) {
-            for (const auto& [str, val]: VL_DRAW_MODE_detail::_StrToValue) {
+            for (const VL_DRAW_MODE val: Utils::enumValues<VL_DRAW_MODE>()) {
                 const bool isSelected = (m_SelectedDrawMode == val);
-                if (ImGui::Selectable(str.c_str(), isSelected)) {
+                if (ImGui::Selectable(Utils::enumToString(val).data(), isSelected)) {
                     m_SelectedDrawMode = val;
                     for (const auto &meshBinding: m_MeshBindings | std::views::values) {
                         meshBinding->setDrawMode(m_SelectedDrawMode);
@@ -73,9 +66,9 @@ namespace Velyra::SandBox {
 
     void MeshBindingProcedure::imGuiMeshSelector() {
         if (ImGui::BeginCombo("Mesh", Utils::toString(m_SelectedMeshType).c_str())) {
-            for (const auto& [str, val]: MeshType_detail::_StrToValue) {
+            for (const MeshType val: Utils::enumValues<MeshType>()) {
                 const bool isSelected = (m_SelectedMeshType == val);
-                if (ImGui::Selectable(str.c_str(), isSelected)) {
+                if (ImGui::Selectable(Utils::enumToString(val).data(), isSelected)) {
                     m_SelectedMeshType = val;
                 }
                 if (isSelected) {
