@@ -73,7 +73,8 @@ set(IMGUI_SRC
     ${VELYRA_CORE_IMGUI_SRC_DIR}/imgui_tables.cpp
     ${VELYRA_CORE_IMGUI_SRC_DIR}/imgui_widgets.cpp
 
-    ${VELYRA_CORE_IMGUI_SRC_DIR}/imgui_impl_opengl3.cpp
+    # The OpenGL 3 backend, built against glad instead of its own loader, see the comment in this file
+    ${VELYRA_CORE_DIR}/src/VelyraCore/ImGuiBackends/ImGuiOpenGL3Glad.cpp
 
     ${VELYRA_CORE_IMGUI_SRC_DIR}/imgui_stdlib.cpp
 )
@@ -87,6 +88,10 @@ set(IMPLOT_SRC
 add_library(ImLib STATIC ${IMGUI_SRC} ${IMPLOT_SRC})
 # SYSTEM: consumers get these as system includes, so warnings inside the ImGui/ImPlot headers are not reported
 target_include_directories(ImLib SYSTEM PUBLIC ${VELYRA_CORE_IMGUI_INCLUDE_DIR})
+
+# The OpenGL 3 backend wrapper includes imgui_impl_opengl3.cpp from the copied sources and uses glad's function pointers
+target_include_directories(ImLib PRIVATE ${VELYRA_CORE_IMGUI_SRC_DIR})
+target_link_libraries(ImLib PRIVATE glad)
 
 # we have to link glfw in ImLib
 if (UNIX)

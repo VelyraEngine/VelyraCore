@@ -82,7 +82,17 @@ namespace Velyra::Core {
     private:
         static void setWindowStyleHints(VL_WINDOW_STYLE style);
 
-        void createGlfwWindow(const WindowDesc &desc);
+        /**
+         * @brief Recreates the GLFW window with a context of desc.api, which must not be VL_API_BEST.
+         * @return false if the platform cannot create a context of that API (e.g. OpenGL 4.6 on a Raspberry Pi), the
+         *         window is then destroyed and m_Context is null
+         */
+        bool tryCreateContext(const ContextDesc& desc);
+
+        /**
+         * @return false if GLFW could not create the window, the reason is logged by the GLFW error callback
+         */
+        bool createGlfwWindow(const WindowDesc &desc);
 
         void destroyGlfwWindow();
 

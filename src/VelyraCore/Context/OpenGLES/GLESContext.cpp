@@ -93,6 +93,7 @@ namespace Velyra::Core::GLES {
     void GLESContext::swapBuffers() {
         VL_PRECONDITION(m_PlatformContext != nullptr, "Platform context is null")
 
+        m_PlatformContext->swapBuffers();
     }
 
     void GLESContext::makeCurrent() {
@@ -104,7 +105,8 @@ namespace Velyra::Core::GLES {
     void GLESContext::createImGuiContext(const ImGuiContextDesc &desc) {
         Context::createImGuiContext(desc);
         m_PlatformContext->initPlatformImGui(desc);
-        ImGui_ImplOpenGL3_Init("#version 150");
+        // GLSL ES 3.00, the shading language of OpenGL ES 3.0, so ImGui's shaders compile on every ES 3.x context
+        ImGui_ImplOpenGL3_Init("#version 300 es");
         Context::checkImGuiFlags();
     }
 

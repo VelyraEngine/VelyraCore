@@ -87,3 +87,66 @@ TEST_F(TestWindow, UpdatePosition) {
     EXPECT_EQ(window->getPositionY(), 400);
 #endif
 }
+
+TEST_F(TestWindow, CreateContextBestResolvesToAnAPI) {
+    const auto window = WindowFactory::createWindow();
+    ASSERT_NE(window, nullptr);
+
+    ContextDesc contextDesc;
+    contextDesc.api = VL_API_BEST;
+    const UP<Context>& context = window->createContext(contextDesc);
+    ASSERT_NE(context, nullptr);
+
+    // The context reports the API that was selected, never VL_API_BEST itself
+    EXPECT_NE(context->getType(), VL_API_BEST);
+    EXPECT_TRUE(window->isOpen());
+}
+
+#if defined(VL_PLATFORM_LINUX)
+
+TEST_F(TestWindow, CreateContextOpenGLESRendersImGui) {
+    const auto window = WindowFactory::createWindow();
+    ASSERT_NE(window, nullptr);
+
+    ContextDesc contextDesc;
+    contextDesc.api = VL_API_OPENGL_ES;
+    const UP<Context>& context = window->createContext(contextDesc);
+    ASSERT_NE(context, nullptr);
+    EXPECT_EQ(context->getType(), VL_API_OPENGL_ES);
+
+    ImGuiContextDesc imGuiDesc;
+    imGuiDesc.useImPlot = false;
+    context->createImGuiContext(imGuiDesc);
+
+    // ImGui compiles its shaders in the first frame and only reports a failure on stderr
+    testing::internal::CaptureStderr();
+    context->beginFrame();
+    context->onImGuiBegin();
+    ImGui::Text("Hello OpenGL ES");
+    context->onImGuiEnd();
+    context->endFrame();
+    context->swapBuffers();
+    const std::string errors = testing::internal::GetCapturedStderr();
+
+    EXPECT_EQ(errors.find("failed to compile"), std::string::npos) << errors;
+    EXPECT_EQ(errors.find("failed to link"), std::string::npos) << errors;
+
+    context->DestroyImGuiContext();
+}
+
+TEST_F(TestWindow, CreateContextUnsupportedAPIKeepsWindow) {
+    const auto window = WindowFactory::createWindow();
+    ASSERT_NE(window, nullptr);
+
+    ContextDesc contextDesc;
+    contextDesc.api = VL_API_DIRECT3D11; // Not available with GLFW
+    const UP<Context>& context = window->createContext(contextDesc);
+    EXPECT_EQ(context, nullptr);
+
+    // The window is recreated without context, so it can still be used
+    EXPECT_TRUE(window->isOpen());
+    window->setTitle("Still usable");
+    EXPECT_EQ(window->getTitle(), "Still usable");
+}
+
+#endif

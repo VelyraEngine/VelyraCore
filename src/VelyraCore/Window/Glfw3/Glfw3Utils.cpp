@@ -11,6 +11,11 @@ namespace Velyra::Core {
 
     void Glfw3Instance::createInstance() {
         if (m_InstanceCount == 0) {
+            // Without a callback GLFW errors are silent, e.g. why a context of a certain version could not be created.
+            // Warning, not error: VL_API_BEST expects some APIs to fail and falls back to the next one.
+            glfwSetErrorCallback([](const int code, const char* description) {
+                SPDLOG_LOGGER_WARN(m_Logger, "GLFW error {:#x}: {}", code, description);
+            });
             setFlags();
             if (glfwInit() == GLFW_FALSE) {
                 SPDLOG_LOGGER_CRITICAL(m_Logger, "Failed to initialize GLFW");

@@ -424,11 +424,16 @@ namespace Velyra::Core {
     }
 
     const UP<Context> &Win32Window::createContext(const ContextDesc &desc) {
-        const VL_GRAPHICS_API api = desc.api;
+        // OpenGL is the only API Win32Window supports, so VL_API_BEST has nothing to choose from yet
+        ContextDesc resolvedDesc = desc;
+        if (resolvedDesc.api == VL_API_BEST) {
+            resolvedDesc.api = VL_API_OPENGL;
+        }
+        const VL_GRAPHICS_API api = resolvedDesc.api;
         switch (api) {
             case VL_API_OPENGL: {
-                UP<GLPlatformContext> platformContext = createUP<WglPlatformContext>(desc, m_HWND);
-                m_Context = createUP<GLContext>(desc, std::move(platformContext));
+                UP<GLPlatformContext> platformContext = createUP<WglPlatformContext>(resolvedDesc, m_HWND);
+                m_Context = createUP<GLContext>(resolvedDesc, std::move(platformContext));
                 break;
             }
             default: {

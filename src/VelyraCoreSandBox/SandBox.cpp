@@ -10,7 +10,7 @@ namespace Velyra::SandBox {
         Core::WindowDesc windowDesc;
         windowDesc.title = "VelyraCore SandBox";
 
-        m_ContextDesc.api = VL_API_OPENGL; // TODO: Add a VL_API_BEST translation func
+        m_ContextDesc.api = VL_API_BEST;
 
         for (Size i = 1; i < args.size(); i++) {
             const auto& arg = args[i];

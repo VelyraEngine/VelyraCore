@@ -68,6 +68,14 @@ namespace Velyra::Core {
             const char* error = NFD::GetError();
             SPDLOG_LOGGER_WARN(logger, "{} file dialog failed: {}", operation, error ? error : "unknown error");
         }
+
+        /**
+         * @brief The APIs VL_API_BEST tries, most preferred first. The first API the platform can create a context for
+         *        is used. An API is preferred because Velyra supports more of it, not because it is newer: desktop
+         *        OpenGL is complete, OpenGL ES is the fallback for devices without OpenGL 4.6 (the Raspberry Pi 4 has
+         *        OpenGL 3.1 / OpenGL ES 3.1). A Vulkan backend would go in front once it is complete.
+         */
+        constexpr std::array<VL_GRAPHICS_API, 2> BEST_API_ORDER = {VL_API_OPENGL, VL_API_OPENGL_ES};
     }
 
     Size Glfw3Window::m_GlfwWindowCount = 0;
@@ -75,7 +83,9 @@ namespace Velyra::Core {
     Glfw3Window::Glfw3Window(const WindowDesc &desc) {
         Glfw3Instance::createInstance();
 
-        createGlfwWindow(desc);
+        if (!createGlfwWindow(desc)) {
+            SPDLOG_LOGGER_ERROR(m_Logger, "Failed to create GLFW window");
+        }
 
         VL_POSTCONDITION(m_Window != nullptr, "Window creation failed!");
         VL_POSTCONDITION(glfwGetWindowUserPointer(m_Window) == this, "Failed to store pointer to client window!");
@@ -379,29 +389,32 @@ namespace Velyra::Core {
     }
 
     const UP<Context> &Glfw3Window::createContext(const ContextDesc &desc) {
-        destroyGlfwWindow(); // Destroy the old window if it exists
-
-        const VL_GRAPHICS_API api = desc.api;
-        switch (api) {
-            case VL_API_BEST:
-            case VL_API_OPENGL: {
-                Glfw3PlatformContext::setWindowHints(desc);
-                createGlfwWindow(m_Desc);
-
-                UP<GLPlatformContext> platformContext = createUP<Glfw3PlatformContext>(desc, m_Window);
-                m_Context = createUP<GLContext>(desc, std::move(platformContext));
-                break;
+        if (desc.api != VL_API_BEST) {
+            if (!tryCreateContext(desc)) {
+                SPDLOG_LOGGER_ERROR(m_Logger, "Failed to create a {} context", desc.api);
             }
-            case VL_API_OPENGL_ES: {
-                GLES::Glfw3GLESPlatformContext::setWindowHints(desc);
-                createGlfwWindow(m_Desc);
-
-                UP<GLES::GLESPlatformContext> platformContext = createUP<GLES::Glfw3GLESPlatformContext>(desc, m_Window);
-                m_Context = createUP<GLES::GLESContext>(desc, std::move(platformContext));
-                break;
+        }
+        else {
+            for (const VL_GRAPHICS_API api : BEST_API_ORDER) {
+                ContextDesc apiDesc = desc;
+                apiDesc.api = api;
+                if (tryCreateContext(apiDesc)) {
+                    SPDLOG_LOGGER_INFO(m_Logger, "VL_API_BEST selected {}", api);
+                    break;
+                }
+                SPDLOG_LOGGER_WARN(m_Logger, "Could not create a {} context, trying the next API", api);
             }
-            default: {
-                SPDLOG_LOGGER_ERROR(m_Logger, "Unsupported graphics API {} for Glfw3Window", api);
+            if (m_Context == nullptr) {
+                SPDLOG_LOGGER_ERROR(m_Logger, "VL_API_BEST: none of the supported graphics APIs is available");
+            }
+        }
+
+        if (m_Window == nullptr) {
+            // Keep a window without context, so the window functions keep working and the caller can try another API
+            glfwDefaultWindowHints();
+            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+            if (!createGlfwWindow(m_Desc)) {
+                SPDLOG_LOGGER_ERROR(m_Logger, "Failed to recreate the GLFW window without context");
             }
         }
         return m_Context;
@@ -423,7 +436,42 @@ namespace Velyra::Core {
         }
     }
 
-    void Glfw3Window::createGlfwWindow(const WindowDesc &desc) {
+    bool Glfw3Window::tryCreateContext(const ContextDesc &desc) {
+        VL_PRECONDITION(desc.api != VL_API_BEST, "VL_API_BEST must be resolved before creating the context")
+
+        // The context lives in the window, so both are recreated with the hints of the requested API
+        m_Context.reset();
+        destroyGlfwWindow();
+        // Hints persist between glfwCreateWindow calls, reset them so a failed attempt does not leak into the next one
+        glfwDefaultWindowHints();
+
+        switch (desc.api) {
+            case VL_API_OPENGL: {
+                Glfw3PlatformContext::setWindowHints(desc);
+                if (!createGlfwWindow(m_Desc)) {
+                    return false;
+                }
+                UP<GLPlatformContext> platformContext = createUP<Glfw3PlatformContext>(desc, m_Window);
+                m_Context = createUP<GLContext>(desc, std::move(platformContext));
+                return true;
+            }
+            case VL_API_OPENGL_ES: {
+                GLES::Glfw3GLESPlatformContext::setWindowHints(desc);
+                if (!createGlfwWindow(m_Desc)) {
+                    return false;
+                }
+                UP<GLES::GLESPlatformContext> platformContext = createUP<GLES::Glfw3GLESPlatformContext>(desc, m_Window);
+                m_Context = createUP<GLES::GLESContext>(desc, std::move(platformContext));
+                return true;
+            }
+            default: {
+                SPDLOG_LOGGER_ERROR(m_Logger, "Unsupported graphics API {} for Glfw3Window", desc.api);
+                return false;
+            }
+        }
+    }
+
+    bool Glfw3Window::createGlfwWindow(const WindowDesc &desc) {
         VL_PRECONDITION(m_Window == nullptr, "GLFWwindow already created!");
 
         m_Desc = desc; // Store it for potential recreation
@@ -436,8 +484,7 @@ namespace Velyra::Core {
             nullptr
         );
         if (!m_Window) {
-            SPDLOG_LOGGER_ERROR(m_Logger, "Failed to create GLFW window");
-            return;
+            return false;
         }
         glfwShowWindow(m_Window);
         glfwSetWindowUserPointer(m_Window, this);
@@ -459,8 +506,7 @@ namespace Velyra::Core {
         glfwSetMouseButtonCallback(m_Window, mouseButtonCallback);
         glfwSetCursorPosCallback(m_Window, mousePositionCallback);
         glfwSetScrollCallback(m_Window, mouseScrollCallback);
-
-        VL_POSTCONDITION(m_Window != nullptr, "Failed to create GLFW window!");
+        return true;
     }
 
     void Glfw3Window::destroyGlfwWindow() {
