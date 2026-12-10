@@ -60,7 +60,6 @@ namespace Velyra::Core {
 
         initWGL();
         m_Context = createModernContext(tempContext);
-        loadExtensions();
     }
 
     WglPlatformContext::~WglPlatformContext() {
@@ -75,8 +74,8 @@ namespace Velyra::Core {
     }
 
     void WglPlatformContext::setVerticalSynchronisation(const bool enable) {
-        if (wglSwapIntervalEXT == nullptr) {
-            SPDLOG_LOGGER_WARN(m_Logger, "wglSwapIntervalEXT is null, cannot set vertical synchronization");
+        if (!GLAD_WGL_EXT_swap_control) {
+            SPDLOG_LOGGER_WARN(m_Logger, "<WGL_EXT_swap_control> is not supported, cannot set vertical synchronization");
             return;
         }
         wglSwapIntervalEXT(enable);
@@ -84,8 +83,8 @@ namespace Velyra::Core {
     }
 
     bool WglPlatformContext::isVerticalSynchronisationEnabled() const {
-        if (wglGetSwapIntervalEXT == nullptr) {
-            SPDLOG_LOGGER_WARN(m_Logger, "wglGetSwapIntervalEXT is null, cannot get vertical synchronization state");
+        if (!GLAD_WGL_EXT_swap_control) {
+            SPDLOG_LOGGER_WARN(m_Logger, "<WGL_EXT_swap_control> is not supported, cannot get vertical synchronization state");
             return false;
         }
         return wglGetSwapIntervalEXT() != 0;
@@ -143,13 +142,18 @@ namespace Velyra::Core {
 
     void WglPlatformContext::initWGL() const {
         // Although gladLoaderLoadWGL can be called multiple times, with different HDCs, we only want to initialize it once
-        // for the application since it uses the HDC only to retrieve function pointers.
+        // for the application since it uses the HDC only to retrieve function pointers. It needs a current context
+        // (the temporary one), and loads every WGL extension function (wglCreateContextAttribsARB, wglSwapIntervalEXT,
+        // ...) and sets the GLAD_WGL_<extension> flags from the extension string of m_HDC.
         if (m_WglContextCount == 0) {
             const int version = gladLoaderLoadWGL(m_HDC);
             if (version == 0) {
                 SPDLOG_LOGGER_ERROR(m_Logger, "Failed to initialize WGL context");
             } else {
                 SPDLOG_LOGGER_INFO(m_Logger, "Initialized WGL context with version {}.{}", GLAD_VERSION_MAJOR(version), GLAD_VERSION_MINOR(version));
+                if (!GLAD_WGL_EXT_swap_control) {
+                    SPDLOG_LOGGER_WARN(m_Logger, "extension: <WGL_EXT_swap_control> is not supported");
+                }
             }
         }
         m_WglContextCount++;
@@ -165,8 +169,8 @@ namespace Velyra::Core {
     }
 
     HGLRC WglPlatformContext::createModernContext(const HGLRC tempContext) const {
-        if (!wglCreateContextAttribsARB) {
-            SPDLOG_LOGGER_WARN(m_Logger,  "wglCreateContextAttribsARB not available, using legacy context");
+        if (!GLAD_WGL_ARB_create_context || !GLAD_WGL_ARB_create_context_profile) {
+            SPDLOG_LOGGER_WARN(m_Logger,  "<WGL_ARB_create_context(_profile)> not supported, using legacy context");
             return tempContext;
         }
 
@@ -193,26 +197,5 @@ namespace Velyra::Core {
 
         SPDLOG_LOGGER_INFO(m_Logger, "Created OpenGL {}.{} Core context", VL_GL_MAJOR_VERSION, VL_GL_MINOR_VERSION);
         return modernContext;
-    }
-
-    void WglPlatformContext::loadExtensions() {
-        if (isExtensionSupported("WGL_EXT_swap_control")) {
-            wglSwapIntervalEXT = reinterpret_cast<PFNWGLSWAPINTERVALEXTPROC>(wglGetProcAddress("wglSwapIntervalEXT"));
-            wglGetSwapIntervalEXT = reinterpret_cast<PFNWGLGETSWAPINTERVALEXTPROC>(wglGetProcAddress("wglGetSwapIntervalEXT"));
-            SPDLOG_LOGGER_INFO(m_Logger, "Loaded WGL extension: <WGL_EXT_swap_control>");
-        }
-        else{
-            SPDLOG_LOGGER_WARN(m_Logger, "extension: <WGL_EXT_swap_control> is not supported");
-        }
-    }
-
-    bool WglPlatformContext::isExtensionSupported(const std::string_view extensionName) const {
-        wglGetExtensionsStringEXT = reinterpret_cast<PFNWGLGETEXTENSIONSSTRINGEXTPROC>(wglGetProcAddress("wglGetExtensionsStringEXT"));
-        if (!wglGetExtensionsStringEXT) {
-            SPDLOG_LOGGER_WARN(m_Logger, "wglGetExtensionsStringEXT not available");
-            return false;
-        }
-        // Checks if the extension name is present in the extensions string
-        return strstr(wglGetExtensionsStringEXT(), extensionName.data()) != nullptr;
     }
 }

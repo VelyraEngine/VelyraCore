@@ -42,10 +42,6 @@ namespace Velyra::Core {
 
         HGLRC createModernContext(HGLRC tempContext) const;
 
-        void loadExtensions();
-
-        bool isExtensionSupported(std::string_view extensionName) const;
-
     private:
         static U64 m_WglContextCount;
 
@@ -53,8 +49,5 @@ namespace Velyra::Core {
         HWND& m_Hwnd;
         HDC m_HDC;
         HGLRC m_Context;
-
-        PFNWGLSWAPINTERVALEXTPROC wglSwapIntervalEXT = nullptr;
-        PFNWGLGETSWAPINTERVALEXTPROC wglGetSwapIntervalEXT = nullptr;
     };
 }
