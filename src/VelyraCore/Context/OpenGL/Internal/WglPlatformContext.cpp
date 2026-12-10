@@ -120,6 +120,15 @@ namespace Velyra::Core {
         // Nothing to do here for WGL
     }
 
+    int WglPlatformContext::loadGlad() const {
+        // Opens opengl32.dll: OpenGL 1.1 functions come from GetProcAddress, newer ones from wglGetProcAddress
+        return gladLoaderLoadGL();
+    }
+
+    void WglPlatformContext::unloadGlad() const {
+        gladLoaderUnloadGL();
+    }
+
     U32 WglPlatformContext::getClientWidth() const {
         RECT rect;
         GetClientRect(m_Hwnd, &rect);
@@ -133,14 +142,14 @@ namespace Velyra::Core {
     }
 
     void WglPlatformContext::initWGL() const {
-        // Although gladLoadWGL can be called multiple times, with different HDCs, we only want to initialize it once
+        // Although gladLoaderLoadWGL can be called multiple times, with different HDCs, we only want to initialize it once
         // for the application since it uses the HDC only to retrieve function pointers.
         if (m_WglContextCount == 0) {
-            const int version = gladLoadWGL(m_HDC);
+            const int version = gladLoaderLoadWGL(m_HDC);
             if (version == 0) {
                 SPDLOG_LOGGER_ERROR(m_Logger, "Failed to initialize WGL context");
             } else {
-                SPDLOG_LOGGER_INFO(m_Logger, "Initialized WGL context with version: {}", version);
+                SPDLOG_LOGGER_INFO(m_Logger, "Initialized WGL context with version {}.{}", GLAD_VERSION_MAJOR(version), GLAD_VERSION_MINOR(version));
             }
         }
         m_WglContextCount++;
@@ -151,10 +160,8 @@ namespace Velyra::Core {
         if (m_WglContextCount == 0) {
             return;
         }
+        // glad 2 has nothing to unload for WGL: gladLoaderLoadWGL only queries wglGetProcAddress
         m_WglContextCount--;
-        if (m_WglContextCount == 0) {
-            gladUnloadWGL();
-        }
     }
 
     HGLRC WglPlatformContext::createModernContext(const HGLRC tempContext) const {

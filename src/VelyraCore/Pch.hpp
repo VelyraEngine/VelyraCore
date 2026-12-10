@@ -20,7 +20,7 @@
 #include <implot.h>
 #include "ImGui/imgui_impl_opengl3.h"
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 #include <spdlog/spdlog.h>
 
@@ -36,7 +36,7 @@
     #include <comdef.h>
     #include <shobjidl.h>      // IFileSaveDialog
 
-    #include <glad/glad_wgl.h>
+    #include <glad/wgl.h>
 
     #include <d3d11.h>
     #include <dxgi.h>

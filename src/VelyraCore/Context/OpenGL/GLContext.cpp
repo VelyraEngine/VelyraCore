@@ -320,12 +320,12 @@ namespace Velyra::Core {
 
     void GLContext::initGlad() const {
         if (m_ContextCount == 0) {
-            const int version = gladLoadGL();
+            const int version = m_PlatformContext->loadGlad();
             if (version == 0) {
                 SPDLOG_LOGGER_ERROR(m_Logger, "Failed to initialize OpenGL context");
                 return;
             }
-            SPDLOG_LOGGER_INFO(m_Logger, "Initialized OpenGL context with version {}.{}", GLVersion.major, GLVersion.minor);
+            SPDLOG_LOGGER_INFO(m_Logger, "Initialized OpenGL context with version {}.{}", GLAD_VERSION_MAJOR(version), GLAD_VERSION_MINOR(version));
 
 #if defined(VL_DEBUG)
             glEnable(GL_DEBUG_OUTPUT);
@@ -342,7 +342,9 @@ namespace Velyra::Core {
             return;
         }
         m_ContextCount--;
-        // Apparently, newer versions of glad do not have an unload function -> TODO: Investigate
+        if (m_ContextCount == 0) {
+            m_PlatformContext->unloadGlad();
+        }
     }
 
 

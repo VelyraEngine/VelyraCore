@@ -32,6 +32,17 @@ namespace Velyra::Core {
 
         virtual void onPlatformImGuiEnd() = 0;
 
+        /**
+         * @brief Loads the glad OpenGL function pointers for this platform, the context must be current.
+         * @return The glad version (decode with GLAD_VERSION_MAJOR / GLAD_VERSION_MINOR), 0 on failure.
+         */
+        [[nodiscard]] virtual int loadGlad() const = 0;
+
+        /**
+         * @brief Releases what loadGlad() acquired, called once the last OpenGL context is destroyed.
+         */
+        virtual void unloadGlad() const = 0;
+
         [[nodiscard]] virtual U32 getClientWidth() const = 0;
 
         [[nodiscard]] virtual U32 getClientHeight() const = 0;

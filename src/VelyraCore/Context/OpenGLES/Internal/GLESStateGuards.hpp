@@ -1,6 +1,6 @@
 #pragma once
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 // OpenGL ES has no DSA, so objects must be bound to be modified. These guards restore the caller's bindings afterwards.
 namespace Velyra::Core::GLES {

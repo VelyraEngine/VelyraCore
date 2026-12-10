@@ -26,6 +26,10 @@ namespace Velyra::Core {
 
         void onPlatformImGuiEnd() override;
 
+        [[nodiscard]] int loadGlad() const override;
+
+        void unloadGlad() const override;
+
         [[nodiscard]] U32 getClientWidth() const override;
 
         [[nodiscard]] U32 getClientHeight() const override;

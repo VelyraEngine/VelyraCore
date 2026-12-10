@@ -74,6 +74,15 @@ namespace Velyra::Core {
         }
     }
 
+    int Glfw3PlatformContext::loadGlad() const {
+        // GLFW knows whether it created a GLX or an EGL (Wayland) context, glad's own loader only knows libGL / GLX
+        return gladLoadGL(glfwGetProcAddress);
+    }
+
+    void Glfw3PlatformContext::unloadGlad() const {
+        // gladLoadGL with an external loader opens no library, nothing to release
+    }
+
     U32 Glfw3PlatformContext::getClientWidth() const {
         VL_PRECONDITION(m_Window != nullptr, "GLFW window is null, cannot get client width")
 

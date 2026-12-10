@@ -84,12 +84,12 @@ namespace Velyra::Core::GLES {
         if (m_ContextCount == 0) {
             const auto logger = Utils::getLogger(VL_LOGGER_GL_ES);
 
-            const int version = gladLoadGLES2Loader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress));
+            const int version = gladLoadGLES2(glfwGetProcAddress);
             if (version == 0) {
                 SPDLOG_LOGGER_ERROR(logger, "Failed to initialize OpenGL ES context");
                 return;
             }
-            SPDLOG_LOGGER_INFO(logger, "Initialized OpenGL ES context with version {}.{}", GLVersion.major, GLVersion.minor);
+            SPDLOG_LOGGER_INFO(logger, "Initialized OpenGL ES context with version {}.{}", GLAD_VERSION_MAJOR(version), GLAD_VERSION_MINOR(version));
         }
         m_ContextCount++;
     }

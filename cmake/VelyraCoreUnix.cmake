@@ -32,6 +32,7 @@ set(VELYRA_CORE_PLATFORM_HEADERS
     src/VelyraCore/Window/Glfw3/Glfw3Window.hpp
 
     src/VelyraCore/Context/OpenGL/Internal/Glfw3PlatformContext.hpp
+    src/VelyraCore/Context/OpenGLES/Internal/Glfw3GLESPlatformContext.hpp
 )
 
 set(VELYRA_CORE_PLATFORM_SRC
@@ -39,6 +40,7 @@ set(VELYRA_CORE_PLATFORM_SRC
     src/VelyraCore/Window/Glfw3/Glfw3Window.cpp
 
     src/VelyraCore/Context/OpenGL/Internal/Glfw3PlatformContext.cpp
+    src/VelyraCore/Context/OpenGLES/Internal/Glfw3GLESPlatformContext.cpp
 )
 
 set(VELYRA_CORE_PLATFORM_TEST_SRC
